@@ -1,0 +1,33 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: presentation-generation-conference-generation
+  namespace: presentation-generation
+spec:
+  template:
+    spec:
+      nodeSelector:
+        presentation-generation-storage-node: "true"
+      restartPolicy: Never
+      containers:
+        - name: presentation-generation
+          image: us-east1-docker.pkg.dev/project-081bc534-c77a-4453-9d7/presentation-generation/presentation-generation:latest
+          args: ["--request", "/app/examples/conference_request.json"]
+          envFrom:
+            - configMapRef:
+                name: presentation-generation-config
+            - secretRef:
+                name: presentation-generation-secrets
+          volumeMounts:
+            - name: generated-data
+              mountPath: /data/generated
+            - name: resources-data
+              mountPath: /data/resources
+      volumes:
+        - name: generated-data
+          persistentVolumeClaim:
+            claimName: presentation-generation-generated-pvc
+        - name: resources-data
+          persistentVolumeClaim:
+            claimName: presentation-generation-resources-pvc
+  backoffLimit: 0

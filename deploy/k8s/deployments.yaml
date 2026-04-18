@@ -1,0 +1,219 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-ui
+  namespace: presentation-generation
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: web-ui
+  template:
+    metadata:
+      labels:
+        app: web-ui
+    spec:
+      nodeSelector:
+        presentation-generation-storage-node: "true"
+      containers:
+        - name: web-ui
+          image: us-east1-docker.pkg.dev/project-081bc534-c77a-4453-9d7/presentation-generation/presentation-generation:latest
+          command: ["scientific-presentation-web"]
+          envFrom:
+            - configMapRef:
+                name: presentation-generation-config
+            - secretRef:
+                name: presentation-generation-secrets
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: generated-data
+              mountPath: /data/generated
+            - name: resources-data
+              mountPath: /data/resources
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 20
+      volumes:
+        - name: generated-data
+          persistentVolumeClaim:
+            claimName: presentation-generation-generated-pvc
+        - name: resources-data
+          persistentVolumeClaim:
+            claimName: presentation-generation-resources-pvc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: resources-mcp
+  namespace: presentation-generation
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: resources-mcp
+  template:
+    metadata:
+      labels:
+        app: resources-mcp
+    spec:
+      nodeSelector:
+        presentation-generation-storage-node: "true"
+      containers:
+        - name: resources-mcp
+          image: us-east1-docker.pkg.dev/project-081bc534-c77a-4453-9d7/presentation-generation/presentation-generation:latest
+          command: ["scientific-presentation-resources-mcp"]
+          args: ["--host", "0.0.0.0", "--port", "7999", "--store-dir", "/data/resources"]
+          envFrom:
+            - configMapRef:
+                name: presentation-generation-config
+            - secretRef:
+                name: presentation-generation-secrets
+          ports:
+            - containerPort: 7999
+          volumeMounts:
+            - name: generated-data
+              mountPath: /data/generated
+            - name: resources-data
+              mountPath: /data/resources
+      volumes:
+        - name: generated-data
+          persistentVolumeClaim:
+            claimName: presentation-generation-generated-pvc
+        - name: resources-data
+          persistentVolumeClaim:
+            claimName: presentation-generation-resources-pvc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prompt-context-mcp
+  namespace: presentation-generation
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: prompt-context-mcp
+  template:
+    metadata:
+      labels:
+        app: prompt-context-mcp
+    spec:
+      containers:
+        - name: prompt-context-mcp
+          image: us-east1-docker.pkg.dev/project-081bc534-c77a-4453-9d7/presentation-generation/presentation-generation:latest
+          command: ["scientific-presentation-prompt-context-mcp"]
+          args: ["--host", "0.0.0.0", "--port", "7998"]
+          ports:
+            - containerPort: 7998
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: presentation-tools-mcp
+  namespace: presentation-generation
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: presentation-tools-mcp
+  template:
+    metadata:
+      labels:
+        app: presentation-tools-mcp
+    spec:
+      nodeSelector:
+        presentation-generation-storage-node: "true"
+      containers:
+        - name: presentation-tools-mcp
+          image: us-east1-docker.pkg.dev/project-081bc534-c77a-4453-9d7/presentation-generation/presentation-generation:latest
+          command: ["scientific-presentation-tools-mcp"]
+          args: ["--host", "0.0.0.0", "--port", "8000"]
+          ports:
+            - containerPort: 8000
+          volumeMounts:
+            - name: generated-data
+              mountPath: /data/generated
+      volumes:
+        - name: generated-data
+          persistentVolumeClaim:
+            claimName: presentation-generation-generated-pvc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: image-tools-mcp
+  namespace: presentation-generation
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: image-tools-mcp
+  template:
+    metadata:
+      labels:
+        app: image-tools-mcp
+    spec:
+      nodeSelector:
+        presentation-generation-storage-node: "true"
+      containers:
+        - name: image-tools-mcp
+          image: us-east1-docker.pkg.dev/project-081bc534-c77a-4453-9d7/presentation-generation/presentation-generation:latest
+          command: ["scientific-presentation-image-mcp"]
+          args: ["--host", "0.0.0.0", "--port", "8001"]
+          envFrom:
+            - configMapRef:
+                name: presentation-generation-config
+            - secretRef:
+                name: presentation-generation-secrets
+          ports:
+            - containerPort: 8001
+          volumeMounts:
+            - name: generated-data
+              mountPath: /data/generated
+      volumes:
+        - name: generated-data
+          persistentVolumeClaim:
+            claimName: presentation-generation-generated-pvc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: animation-renderer
+  namespace: presentation-generation
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: animation-renderer
+  template:
+    metadata:
+      labels:
+        app: animation-renderer
+    spec:
+      containers:
+        - name: animation-renderer
+          image: us-east1-docker.pkg.dev/project-081bc534-c77a-4453-9d7/presentation-generation/presentation-generation-manim-renderer:latest
+          ports:
+            - containerPort: 8000

@@ -1,0 +1,40 @@
+[project]
+name = "scientific-presentation-generator"
+version = "0.1.0"
+description = "LangGraph and MCP based scientific conference presentation generator."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "langchain>=0.3.0",
+    "langchain-openai>=0.3.29",
+    "langgraph>=0.2.0",
+    "langchain-mcp-adapters>=0.1.0",
+    "mcp>=1.0.0",
+    "openai>=1.0.0",
+    "Pillow>=10.4.0",
+    "python-docx>=1.1.2",
+    "python-pptx>=1.0.2",
+    "pypdf>=5.4.0",
+    "openpyxl>=3.1.5",
+    "pydantic>=2.8.0",
+    "pydantic-settings>=2.4.0",
+    "python-multipart>=0.0.9",
+    "starlette>=0.37.2",
+    "uvicorn>=0.31.1",
+]
+
+[project.scripts]
+scientific-presentation-generator = "scientific_presentation_generator.main:main"
+scientific-presentation-resources-mcp = "scientific_presentation_generator.servers.resources_server:main"
+scientific-presentation-prompt-context-mcp = "scientific_presentation_generator.servers.prompt_context_server:main"
+scientific-presentation-tools-mcp = "scientific_presentation_generator.servers.presentation_tools_server:main"
+scientific-presentation-image-mcp = "scientific_presentation_generator.servers.image_tools_server:main"
+scientific-presentation-avatar-mcp = "scientific_presentation_generator.servers.avatar_tools_server:main"
+scientific-presentation-web = "scientific_presentation_generator.web_app:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/scientific_presentation_generator"]

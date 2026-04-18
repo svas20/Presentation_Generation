@@ -1,0 +1,17 @@
+{
+  "project_id": "conference-project",
+  "input_directory": "../inputs",
+  "input_resource_uris": [],
+  "conference_requirements": {
+    "conference_name": "ACL",
+    "audience": "NLP researchers and machine learning practitioners",
+    "presentation_duration_minutes": 10,
+    "presentation_targets": ["powerpoint"],
+    "slide_format": "16:9",
+    "poster_size": "48x36",
+    "poster_orientation": "landscape",
+    "video_duration_minutes": 5,
+    "narration_style": "clear scientific narration",
+    "avatar_required": false
+  }
+}

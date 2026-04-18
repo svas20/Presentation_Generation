@@ -1,0 +1,166 @@
+services:
+  resources-mcp:
+    build: .
+    restart: unless-stopped
+    entrypoint: ["scientific-presentation-resources-mcp"]
+    command: ["--host", "0.0.0.0", "--port", "7999", "--store-dir", "/data/resources"]
+    ports:
+      - "7999:7999"
+    volumes:
+      - resources-data:/data/resources
+      - ./inputs:/data/inputs:ro
+    environment:
+      PYTHONPATH: /app/src
+
+  prompt-context-mcp:
+    build: .
+    restart: unless-stopped
+    entrypoint: ["scientific-presentation-prompt-context-mcp"]
+    command: ["--host", "0.0.0.0", "--port", "7998"]
+    ports:
+      - "7998:7998"
+    environment:
+      PYTHONPATH: /app/src
+
+  presentation-tools-mcp:
+    build: .
+    restart: unless-stopped
+    entrypoint: ["scientific-presentation-tools-mcp"]
+    command: ["--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./outputs:/data/generated
+    environment:
+      PYTHONPATH: /app/src
+
+  image-tools-mcp:
+    build: .
+    restart: unless-stopped
+    entrypoint: ["scientific-presentation-image-mcp"]
+    command: ["--host", "0.0.0.0", "--port", "8001"]
+    env_file:
+      - .env
+    environment:
+      PYTHONPATH: /app/src
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./outputs:/data/generated
+
+  avatar-renderer:
+    build:
+      context: .
+      dockerfile: deploy/third-party/avatar-renderer.Dockerfile
+    profiles: ["avatar"]
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./outputs:/data/generated
+
+  avatar-tools-mcp:
+    build: .
+    profiles: ["avatar"]
+    restart: unless-stopped
+    entrypoint: ["scientific-presentation-avatar-mcp"]
+    command: ["--host", "0.0.0.0", "--port", "8003"]
+    environment:
+      AVATAR_RENDERER_URL: http://avatar-renderer:8080
+      AVATAR_VIDEO_OUTPUT_DIR: /data/generated/videos
+      PYTHONPATH: /app/src
+    ports:
+      - "8003:8003"
+    volumes:
+      - ./outputs:/data/generated
+    depends_on:
+      - avatar-renderer
+
+  animation-renderer:
+    build:
+      context: .
+      dockerfile: deploy/third-party/manim-renderer.Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8002:8000"
+    volumes:
+      - manim-output:/manim/output
+      - manim-uploads:/manim/uploads
+      - manim-temp:/manim/temp
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/docs"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  presentation-generation:
+    build: .
+    profiles: ["run"]
+    env_file:
+      - .env
+    environment:
+      PYTHONPATH: /app/src
+      MODEL_NAME: ${MODEL_NAME:-gpt-5.4}
+      TTS_MODEL_NAME: ${TTS_MODEL_NAME:-gpt-4o-mini-tts}
+      TTS_VOICE: ${TTS_VOICE:-alloy}
+      ARTIFACT_OUTPUT_DIR: /data/generated
+      MCP_RESOURCES_URL: http://resources-mcp:7999/mcp
+      MCP_PROMPT_CONTEXT_URL: http://prompt-context-mcp:7998/mcp
+      MCP_PRESENTATION_TOOLS_URL: http://presentation-tools-mcp:8000/mcp
+      MCP_IMAGE_TOOLS_URL: http://image-tools-mcp:8001/mcp
+      MCP_AVATAR_VIDEO_TOOLS_URL: http://avatar-tools-mcp:8003/mcp
+      MCP_ANIMATION_VIDEO_TOOLS_URL: http://animation-renderer:8000
+      MCP_ANIMATION_VIDEO_WORKSPACE_DIR: /manim/temp
+      MCP_IMAGE_TOOLS_OUTPUT_DIR: /data/generated/.cache/images
+      MCP_IMAGE_TOOLS_MODEL: ${MCP_IMAGE_TOOLS_MODEL:-gpt-image-1}
+      MCP_IMAGE_TOOLS_RESOLUTION: ${MCP_IMAGE_TOOLS_RESOLUTION:-1536x1024}
+      ANIMATION_VIDEO_QUALITY: ${ANIMATION_VIDEO_QUALITY:-medium_quality}
+    volumes:
+      - ./examples:/app/examples:ro
+      - ./inputs:/app/inputs:ro
+      - ./outputs:/data/generated
+    depends_on:
+      resources-mcp:
+        condition: service_started
+      prompt-context-mcp:
+        condition: service_started
+      presentation-tools-mcp:
+        condition: service_started
+      image-tools-mcp:
+        condition: service_started
+      animation-renderer:
+        condition: service_healthy
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    profiles: ["infra"]
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  kafka:
+    image: redpandadata/redpanda:latest
+    profiles: ["infra"]
+    command:
+      - redpanda
+      - start
+      - --overprovisioned
+      - --smp
+      - "1"
+      - --memory
+      - 1G
+      - --reserve-memory
+      - 0M
+      - --node-id
+      - "0"
+      - --check=false
+    ports:
+      - "9092:9092"
+      - "9644:9644"
+
+volumes:
+  resources-data:
+  manim-output:
+  manim-uploads:
+  manim-temp:

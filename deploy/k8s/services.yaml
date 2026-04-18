@@ -1,0 +1,74 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-ui
+  namespace: presentation-generation
+  annotations:
+    cloud.google.com/backend-config: '{"default": "web-ui-backend-config"}'
+spec:
+  type: LoadBalancer
+  selector:
+    app: web-ui
+  ports:
+    - port: 80
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: resources-mcp
+  namespace: presentation-generation
+spec:
+  selector:
+    app: resources-mcp
+  ports:
+    - port: 7999
+      targetPort: 7999
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prompt-context-mcp
+  namespace: presentation-generation
+spec:
+  selector:
+    app: prompt-context-mcp
+  ports:
+    - port: 7998
+      targetPort: 7998
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: presentation-tools-mcp
+  namespace: presentation-generation
+spec:
+  selector:
+    app: presentation-tools-mcp
+  ports:
+    - port: 8000
+      targetPort: 8000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: image-tools-mcp
+  namespace: presentation-generation
+spec:
+  selector:
+    app: image-tools-mcp
+  ports:
+    - port: 8001
+      targetPort: 8001
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: animation-renderer
+  namespace: presentation-generation
+spec:
+  selector:
+    app: animation-renderer
+  ports:
+    - port: 8000
+      targetPort: 8000

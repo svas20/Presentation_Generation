@@ -1,0 +1,12 @@
+.git
+.venv
+.env
+.DS_Store
+__pycache__/
+*.py[cod]
+generated/
+inputs/
+Office-PowerPoint-MCP-Server/
+avatar-renderer-mcp/
+manim-mcp/
+wst-manim-mcp/
